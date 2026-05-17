@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="theme-color" content="#0f1117"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Habits"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="icons/icon-192.png"/>
+<title>Habit Tracker</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#0f1117;color:#e8eaf0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;min-height:100vh;padding-bottom:40px}
+  header{background:#1a1d27;padding:18px 20px 14px;border-bottom:1px solid #2a2d3a;position:sticky;top:0;z-index:10}
+  .header-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  h1{font-size:1.3rem;font-weight:700;letter-spacing:.5px}
+  .week-nav{display:flex;align-items:center;gap:10px}
+  .week-nav button{background:#2a2d3a;border:none;color:#e8eaf0;padding:6px 12px;border-radius:8px;font-size:.85rem;cursor:pointer}
+  .week-nav button:hover{background:#353849}
+  .week-label{font-size:.85rem;color:#8b8fa8;white-space:nowrap}
+  .day-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+  .day-tabs::-webkit-scrollbar{display:none}
+  .day-tab{flex:1;min-width:38px;background:#2a2d3a;border:none;color:#8b8fa8;padding:6px 4px;border-radius:8px;font-size:.7rem;cursor:pointer;text-align:center;transition:all .15s}
+  .day-tab.active{background:#4f6ef7;color:#fff;font-weight:600}
+  .day-tab .dot{width:5px;height:5px;border-radius:50%;margin:3px auto 0;background:transparent}
+  .day-tab.has-data .dot{background:#8b8fa8}
+  .day-tab.active .dot{background:rgba(255,255,255,.6)}
+  .day-tab.perfect .dot{background:#4ade80}
+  main{max-width:500px;margin:0 auto;padding:16px}
+  .summary-bar{background:#1a1d27;border-radius:12px;padding:14px 16px;margin-bottom:16px;border:1px solid #2a2d3a}
+  .summary-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .summary-label{font-size:.8rem;color:#8b8fa8}
+  .summary-pct{font-size:1.4rem;font-weight:700;color:#4f6ef7}
+  .progress-track{background:#2a2d3a;border-radius:99px;height:6px;overflow:hidden}
+  .progress-fill{background:linear-gradient(90deg,#4f6ef7,#7c3aed);height:100%;border-radius:99px;transition:width .4s ease}
+  .habits-list{display:flex;flex-direction:column;gap:10px}
+  .habit-row{background:#1a1d27;border-radius:12px;padding:14px 16px;border:1px solid #2a2d3a;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .15s;user-select:none}
+  .habit-row:active{transform:scale(.98)}
+  .habit-row.done{border-color:#4f6ef7;background:#1a1d2e}
+  .check{width:26px;height:26px;border-radius:8px;border:2px solid #3a3d50;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s;font-size:15px}
+  .habit-row.done .check{background:#4f6ef7;border-color:#4f6ef7}
+  .habit-info{flex:1}
+  .habit-name{font-size:.95rem;font-weight:500}
+  .habit-row.done .habit-name{color:#8b8fa8;text-decoration:line-through}
+  .habit-streak{font-size:.72rem;color:#8b8fa8;margin-top:2px}
+  .habit-actions{display:flex;gap:6px;opacity:0;transition:opacity .15s}
+  .habit-row:hover .habit-actions{opacity:1}
+  .btn-icon{background:none;border:none;color:#8b8fa8;cursor:pointer;padding:4px;border-radius:6px;font-size:14px}
+  .btn-icon:hover{color:#e8eaf0;background:#2a2d3a}
+  .add-btn{width:100%;margin-top:14px;padding:14px;background:#1a1d27;border:1px dashed #3a3d50;border-radius:12px;color:#8b8fa8;font-size:.9rem;cursor:pointer;transition:all .15s}
+  .add-btn:hover{border-color:#4f6ef7;color:#4f6ef7;background:#1a1d2e}
+  .week-overview{background:#1a1d27;border-radius:12px;padding:14px 16px;margin-bottom:16px;border:1px solid #2a2d3a}
+  .week-title{font-size:.75rem;color:#8b8fa8;margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px}
+  .week-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+  .week-cell{text-align:center}
+  .week-cell-label{font-size:.65rem;color:#8b8fa8;margin-bottom:4px}
+  .week-cell-pct{font-size:.75rem;font-weight:600;padding:6px 2px;border-radius:8px;background:#2a2d3a}
+  .week-cell-pct.p100{background:#1a3a2a;color:#4ade80}
+  .week-cell-pct.p75{background:#1a2a3a;color:#60a5fa}
+  .week-cell-pct.p50{background:#2a2a1a;color:#fbbf24}
+  .week-cell-pct.p0{background:#2a2d3a;color:#6b7280}
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;align-items:flex-end;justify-content:center}
+  .modal-overlay.open{display:flex}
+  .modal{background:#1a1d27;border-radius:20px 20px 0 0;padding:24px 20px 40px;width:100%;max-width:500px;border-top:1px solid #2a2d3a}
+  .modal h2{font-size:1rem;margin-bottom:16px;font-weight:600}
+  .modal input{width:100%;background:#0f1117;border:1px solid #2a2d3a;color:#e8eaf0;border-radius:10px;padding:12px 14px;font-size:.95rem;outline:none;margin-bottom:12px}
+  .modal input:focus{border-color:#4f6ef7}
+  .modal-btns{display:flex;gap:10px}
+  .btn-save{flex:1;background:#4f6ef7;border:none;color:#fff;padding:12px;border-radius:10px;font-size:.95rem;font-weight:600;cursor:pointer}
+  .btn-cancel{background:#2a2d3a;border:none;color:#e8eaf0;padding:12px 20px;border-radius:10px;font-size:.95rem;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <div class="header-top">
+    <h1>Habits</h1>
+    <div class="week-nav">
+      <button onclick="changeWeek(-1)">&#8249;</button>
+      <span class="week-label" id="weekLabel"></span>
+      <button onclick="changeWeek(1)">&#8250;</button>
+    </div>
+  </div>
+  <div class="day-tabs" id="dayTabs"></div>
+</header>
+<main>
+  <div class="week-overview">
+    <div class="week-title">Week Overview</div>
+    <div class="week-grid" id="weekGrid"></div>
+  </div>
+  <div class="summary-bar">
+    <div class="summary-top">
+      <span class="summary-label" id="summaryLabel">Today's Progress</span>
+      <span class="summary-pct" id="summaryPct">0%</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+  </div>
+  <div class="habits-list" id="habitsList"></div>
+  <button class="add-btn" onclick="openModal()">+ Add Habit</button>
+</main>
+
+<div class="modal-overlay" id="modalOverlay" onclick="handleOverlayClick(event)">
+  <div class="modal">
+    <h2 id="modalTitle">New Habit</h2>
+    <input type="text" id="habitInput" placeholder="e.g. Drink 8 glasses of water" maxlength="60"/>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" onclick="saveHabit()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const TODAY=new Date();TODAY.setHours(0,0,0,0);
+let state=loadState();
+let currentWeekOffset=0;
+let selectedDayOffset=0;
+
+function getWeekMonday(offset){
+  offset=offset||0;
+  const d=new Date(TODAY);
+  const day=d.getDay();
+  const diff=(day===0?-6:1-day);
+  d.setDate(d.getDate()+diff+offset*7);
+  return d;
+}
+function dateKey(d){return d.toISOString().slice(0,10);}
+function getSelectedDate(){
+  const mon=getWeekMonday(currentWeekOffset);
+  const d=new Date(mon);d.setDate(d.getDate()+selectedDayOffset);return d;
+}
+function loadState(){
+  try{
+    const s=localStorage.getItem('habitState2');
+    if(s) return JSON.parse(s);
+  }catch(e){}
+  return {habits:[
+    {id:1,name:'Exercise / Workout'},
+    {id:2,name:'Read 20 minutes'},
+    {id:3,name:'Drink 8 glasses of water'},
+    {id:4,name:'Meditate'},
+    {id:5,name:'No social media after 9pm'},
+    {id:6,name:"Plan tomorrow's priorities"}
+  ],completions:{},nextId:7};
+}
+function saveState(){localStorage.setItem('habitState2',JSON.stringify(state));}
+function getDayComp(date){
+  const key=dateKey(date);
+  const total=state.habits.length;
+  if(!total) return null;
+  const done=state.habits.filter(h=>state.completions[key]&&state.completions[key][h.id]).length;
+  return {done,total,pct:Math.round(done/total*100)};
+}
+function getStreak(habit){
+  let streak=0;const d=new Date(TODAY);
+  while(true){
+    const key=dateKey(d);
+    if(state.completions[key]&&state.completions[key][habit.id]){streak++;d.setDate(d.getDate()-1);}
+    else break;
+  }
+  return streak;
+}
+function render(){
+  const mon=getWeekMonday(currentWeekOffset);
+  const sun=new Date(mon);sun.setDate(sun.getDate()+6);
+  const fmt=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  document.getElementById('weekLabel').textContent=fmt(mon)+' \u2013 '+fmt(sun);
+
+  // Day tabs
+  const tabs=document.getElementById('dayTabs');tabs.innerHTML='';
+  for(let i=0;i<7;i++){
+    const d=new Date(mon);d.setDate(d.getDate()+i);
+    const isToday=dateKey(d)===dateKey(TODAY);
+    const comp=getDayComp(d);
+    const btn=document.createElement('button');
+    let cls='day-tab'+(i===selectedDayOffset?' active':'');
+    if(comp&&comp.done>0) cls+=' has-data';
+    if(comp&&comp.pct===100) cls+=' perfect';
+    btn.className=cls;
+    btn.innerHTML='<div>'+DAYS[d.getDay()]+'</div><div style="font-size:.8rem">'+d.getDate()+(isToday?' <span style="color:#fbbf24;font-size:.6rem">&#9679;</span>':'')+'</div><div class="dot"></div>';
+    btn.onclick=(function(idx){return function(){selectedDayOffset=idx;render();};})(i);
+    tabs.appendChild(btn);
+  }
+
+  // Week grid
+  const grid=document.getElementById('weekGrid');grid.innerHTML='';
+  for(let i=0;i<7;i++){
+    const d=new Date(mon);d.setDate(d.getDate()+i);
+    const comp=getDayComp(d);
+    const pct=comp?comp.pct:0;
+    const cls=pct===100?'p100':pct>=75?'p75':pct>=50?'p50':'p0';
+    const cell=document.createElement('div');cell.className='week-cell';
+    cell.innerHTML='<div class="week-cell-label">'+DAYS[d.getDay()]+'</div><div class="week-cell-pct '+cls+'">'+(comp&&comp.total?pct+'%':'&#8211;')+'</div>';
+    grid.appendChild(cell);
+  }
+
+  // Summary
+  const sel=getSelectedDate();
+  const comp=getDayComp(sel);
+  const pct=comp?comp.pct:0;
+  const isToday=dateKey(sel)===dateKey(TODAY);
+  document.getElementById('summaryLabel').textContent=isToday?'Today\'s Progress':sel.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
+  document.getElementById('summaryPct').textContent=pct+'%';
+  document.getElementById('progressFill').style.width=pct+'%';
+
+  // Habits
+  const key=dateKey(sel);
+  const list=document.getElementById('habitsList');list.innerHTML='';
+  state.habits.forEach(function(h){
+    const done=!!(state.completions[key]&&state.completions[key][h.id]);
+    const streak=getStreak(h);
+    const row=document.createElement('div');
+    row.className='habit-row'+(done?' done':'');
+    row.innerHTML='<div class="check">'+(done?'&#10003;':'')+'</div><div class="habit-info"><div class="habit-name">'+h.name+'</div><div class="habit-streak">'+(streak>0?'\uD83D\uDD25 '+streak+' day streak':'')+'</div></div><div class="habit-actions"><button class="btn-icon" onclick="event.stopPropagation();editHabit('+h.id+')">\u270F\uFE0F</button><button class="btn-icon" onclick="event.stopPropagation();deleteHabit('+h.id+')">\uD83D\uDDD1</button></div>';
+    row.addEventListener('click',(function(id,k){return function(){toggle(id,k);};})(h.id,key));
+    list.appendChild(row);
+  });
+}
+function toggle(id,key){
+  if(!state.completions[key]) state.completions[key]={};
+  state.completions[key][id]=!state.completions[key][id];
+  saveState();render();
+}
+function changeWeek(dir){currentWeekOffset+=dir;render();}
+
+let editingId=null;
+function openModal(id){
+  editingId=id||null;
+  document.getElementById('modalTitle').textContent=id?'Edit Habit':'New Habit';
+  document.getElementById('habitInput').value=id?state.habits.find(function(h){return h.id===id;}).name:'';
+  document.getElementById('modalOverlay').classList.add('open');
+  setTimeout(function(){document.getElementById('habitInput').focus();},100);
+}
+function closeModal(){document.getElementById('modalOverlay').classList.remove('open');editingId=null;}
+function handleOverlayClick(e){if(e.target===document.getElementById('modalOverlay'))closeModal();}
+function saveHabit(){
+  const name=document.getElementById('habitInput').value.trim();
+  if(!name) return;
+  if(editingId){state.habits=state.habits.map(function(h){return h.id===editingId?{id:h.id,name:name}:h;});}
+  else{state.habits.push({id:state.nextId++,name:name});}
+  saveState();closeModal();render();
+}
+function editHabit(id){openModal(id);}
+function deleteHabit(id){
+  if(confirm('Delete this habit?')){state.habits=state.habits.filter(function(h){return h.id!==id;});saveState();render();}
+}
+document.getElementById('habitInput').addEventListener('keydown',function(e){
+  if(e.key==='Enter') saveHabit();
+  if(e.key==='Escape') closeModal();
+});
+if('serviceWorker' in navigator){
+  window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});
+}
+// Init: find today's offset
+(function(){
+  const mon=getWeekMonday(0);
+  const diff=Math.round((TODAY-mon)/(86400000));
+  selectedDayOffset=(diff>=0&&diff<7)?diff:0;
+  render();
+})();
+</script>
+</body>
+</html>
